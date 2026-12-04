@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 #
-# Builds dist/nucleosome_prediction-<version>-<os>-<cpu>, e.g.
-# nucleosome_prediction-1.0.0-el10-x86_64. This is a single executable made with PAR::Packer
-# that contains nucleosome_prediction.pl and everything it needs to run. The version number
-# comes from the VERSION file. See README.md.
+# Builds dist/nucleosome_prediction-perl-<version>-<os>-<cpu>, e.g.
+# nucleosome_prediction-perl-1.0.0-el10-x86_64. This is a single executable made with PAR::Packer
+# that contains nucleosome_prediction.pl and everything it needs to run. "perl" in the name says
+# that it is the packaged Perl version, not the C translation in C_translation/. The version
+# number comes from the VERSION file. See README.md.
 #
 # Run it with "make standalone". You can set:
 #   LIBSTDCXX5  the libstdc++.so.5 to bundle (default lib/libstdc++.so.5)
@@ -18,7 +19,7 @@ die() { echo "build.sh: error: $*" >&2; exit 1; }
 
 # Short name for the OS, used in the file name. RHEL, Rocky, AlmaLinux etc. give el<major
 # version> (e.g. el10). Anything else gives the ID and version from /etc/os-release (e.g.
-# ubuntu24.04).
+# ubuntu24.04). C_translation/os_tag.sh does the same for the C translation.
 os_tag() {
    [ -r /etc/os-release ] || { echo linux; return; }
    (
@@ -35,7 +36,7 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 VERSION=$(tr -cd 'A-Za-z0-9._-' < "$ROOT/VERSION") || die "can't read $ROOT/VERSION"
 [ -n "$VERSION" ] || die "$ROOT/VERSION doesn't contain a version number"
 LIBSTDCXX5=${LIBSTDCXX5:-$ROOT/lib/libstdc++.so.5}
-OUT=${OUT:-$ROOT/dist/nucleosome_prediction-$VERSION-$(os_tag)-$(uname -m)}
+OUT=${OUT:-$ROOT/dist/nucleosome_prediction-perl-$VERSION-$(os_tag)-$(uname -m)}
 PERL_LOCAL=$ROOT/standalone/.perl5
 PAR_PACKER_VERSION=1.064
 

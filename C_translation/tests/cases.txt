@@ -1,0 +1,151 @@
+# Test cases for compare.sh and check.sh. One case per line:
+#
+#   NAME  KIND  ARGUMENTS...
+#
+# KIND says how the case is checked:
+#
+#   same      stdout, stderr, the exit code and the output files must be the same
+#             as the original's.
+#   stderr    the same, except for stderr. The C++ version words this error
+#             differently.
+#   cpp_only  the original never finishes, or its output is garbage, so only the
+#             C++ version is run. It must exit with status 1 and an error message.
+#   locale    like same, but run in the caller's locale instead of LC_ALL=C. Not
+#             in expected.sha256, as the sort order can depend on the locale.
+#
+# The arguments are read by the shell, with $FA set to the directory of test FASTA
+# files (tests/work/fastas, made by make_fastas.sh).
+
+help                  same      --help
+
+# input.fa, occupancy
+occ_stdout            same      -t test -s $FA/input.fa
+occ_tab               same      -t test -s $FA/input.fa -tab -p out
+occ_tab_gxp           same      -t test -s $FA/input.fa -tab -gxp -p out
+occ_gxp               same      -t test -s $FA/input.fa -gxp -p out
+occ_pid               same      -t test -s $FA/input.fa -tab -gxp
+occ_readme            same      -t title -s $FA/input.fa -c 0.03 -temp 1 -tab -p out
+occ_example           same      -t Example -s $FA/input.fa -c 0.1 -temp 1 -tab -gxp -p occ_output
+occ_c0.001            same      -t test -s $FA/input.fa -c 0.001 -tab -gxp -p out
+occ_c1e-3             same      -t test -s $FA/input.fa -c 1e-3 -tab -gxp -p out
+occ_c0.03             same      -t test -s $FA/input.fa -c 0.03 -tab -gxp -p out
+occ_c0.12345          same      -t test -s $FA/input.fa -c 0.12345 -tab -gxp -p out
+occ_c0.5              same      -t test -s $FA/input.fa -c 0.5 -tab -gxp -p out
+occ_c1                same      -t test -s $FA/input.fa -c 1 -tab -gxp -p out
+occ_c2                same      -t test -s $FA/input.fa -c 2 -tab -gxp -p out
+occ_c10               same      -t test -s $FA/input.fa -c 10 -tab -gxp -p out
+occ_c100              same      -t test -s $FA/input.fa -c 100 -tab -gxp -p out
+occ_c1e6              same      -t test -s $FA/input.fa -c 1e6 -tab -gxp -p out
+occ_t0                same      -t test -s $FA/input.fa -temp 0 -tab -gxp -p out
+occ_t0.5              same      -t test -s $FA/input.fa -temp 0.5 -tab -gxp -p out
+occ_t1.5              same      -t test -s $FA/input.fa -temp 1.5 -tab -gxp -p out
+occ_t2                same      -t test -s $FA/input.fa -temp 2 -tab -gxp -p out
+occ_t5                same      -t test -s $FA/input.fa -temp 5 -tab -gxp -p out
+occ_c100_t2           same      -t test -s $FA/input.fa -c 100 -temp 2 -tab -gxp -p out
+occ_c10_t0.5          same      -t test -s $FA/input.fa -c 10 -temp 0.5 -tab -gxp -p out
+occ_c0.03_t1.5        same      -t test -s $FA/input.fa -c 0.03 -temp 1.5 -tab -gxp -p out
+
+# input.fa, raw binding
+raw_stdout            same      -t test -s $FA/input.fa -raw_binding
+raw_tab_gxp           same      -t test -s $FA/input.fa -raw_binding -tab -gxp -p out
+raw_gxp               same      -t test -s $FA/input.fa -raw_binding -gxp -p out
+raw_example           same      -t Example -s $FA/input.fa -c 0.1 -temp 1 -tab -gxp -raw_binding -p raw_output
+raw_c0.5              same      -t test -s $FA/input.fa -raw_binding -c 0.5 -tab -gxp -p out
+raw_t0                same      -t test -s $FA/input.fa -raw_binding -temp 0 -tab -gxp -p out
+raw_t0.5              same      -t test -s $FA/input.fa -raw_binding -temp 0.5 -tab -gxp -p out
+raw_t2                same      -t test -s $FA/input.fa -raw_binding -temp 2 -tab -gxp -p out
+raw_t5                same      -t test -s $FA/input.fa -raw_binding -temp 5 -tab -gxp -p out
+
+# Titles, prefixes and odd arguments
+title_special         same      -t 'a b & <c> "q" it'"'"'s' -s $FA/input.fa -tab -gxp -p out
+title_special_raw     same      -t 'x&y <z>' -s $FA/input.fa -raw_binding -tab -gxp -p out
+title_tab             same      -t $'tab\there' -s $FA/input.fa -tab -gxp -p out
+title_newline         same      -t $'two\nlines' -s $FA/input.fa -gxp -p out
+title_dash            same      -t '- x' -s $FA/input.fa -gxp -p out
+title_empty           same      -t '' -s $FA/input.fa -tab -p out
+args_c_flag           same      -t test -s $FA/input.fa -c -1 -tab -p out
+args_c_minus0         same      -t test -s $FA/input.fa -c "'-0'" -tab -p out
+args_temp_minus0      same      -t test -s $FA/input.fa -temp "'-0'" -tab -p out
+args_c_spaces         same      -t test -s $FA/input.fa -c ' 0.5 ' -tab -p out
+args_c_two_words      same      -t test -s $FA/input.fa -c '0.5 7' -tab -p out
+args_tab_yes          same      -t test -s $FA/input.fa -tab yes -p out
+args_tab_1.0          same      -t test -s $FA/input.fa -tab 1.0 -p out
+args_raw_yes          same      -t test -s $FA/input.fa -raw_binding yes
+args_published        same      -t test -s $FA/input.fa -published 1 -tab -p out
+prefix_space          same      -t test -s $FA/input.fa -tab -gxp -p ' out'
+prefix_subdir         same      -t test -s $FA/input.fa -tab -gxp -p sub/out
+prefix_subdir_raw     same      -t test -s $FA/input.fa -raw_binding -tab -gxp -p sub/out
+
+# Errors. err_no_file uses a relative path, as the message has the file name in it
+# and the checksums must not depend on where the checkout is.
+err_no_title          same      -s $FA/input.fa
+err_no_file           same      -t test -s missing.fa
+err_no_s              same      -t test
+err_c_negative        same      -t test -s $FA/input.fa -c "'-0.5'"
+err_temp_negative     same      -t test -s $FA/input.fa -temp "' -1'"
+err_illegal_n         same      -t test -s $FA/illegal_n.fa
+err_crlf              same      -t test -s $FA/crlf.fa
+err_empty             stderr    -t test -s $FA/empty.fa
+err_headers           stderr    -t test -s $FA/headers.fa
+err_directory         stderr    -t test -s $FA
+
+# Edge cases in the FASTA file
+crlf_names_occ        same      -t test -s $FA/crlf_names.fa -tab -gxp -p out
+crlf_names_raw        same      -t test -s $FA/crlf_names.fa -raw_binding -tab -gxp -p out
+multi_occ             same      -t test -s $FA/multi.fa -tab -gxp -p out
+multi_raw             same      -t test -s $FA/multi.fa -raw_binding -tab -gxp -p out
+blank_occ             same      -t test -s $FA/blank.fa -tab -gxp -p out
+blank_raw             same      -t test -s $FA/blank.fa -raw_binding -tab -gxp -p out
+short_occ             same      -t test -s $FA/short.fa -tab -gxp -p out
+short_occ_stdout      same      -t test -s $FA/short.fa -gxp -p out
+short_raw             same      -t test -s $FA/short.fa -raw_binding -tab -gxp -p out
+short_occ_tab         same      -t test -s $FA/short.fa -tab -p out
+allshort_occ          same      -t test -s $FA/allshort.fa -tab -p out
+allshort_raw          stderr    -t test -s $FA/allshort.fa -raw_binding -tab -p out
+names_occ             same      -t test -s $FA/names.fa -tab -gxp -p out
+names_raw             same      -t test -s $FA/names.fa -raw_binding -tab -gxp -p out
+hash_occ              same      -t test -s $FA/hash.fa -tab -gxp -p out
+hash_occ_c            same      -t test -s $FA/hash.fa -c 0.12345 -tab -p out
+hash_raw              same      -t test -s $FA/hash.fa -raw_binding -tab -gxp -p out
+dup_occ               same      -t test -s $FA/dup.fa -tab -gxp -p out
+dup_raw               same      -t test -s $FA/dup.fa -raw_binding -tab -gxp -p out
+noname_occ            stderr    -t test -s $FA/noname.fa -tab -p out
+noname_raw            same      -t test -s $FA/noname.fa -raw_binding -tab -gxp -p out
+noname_last_occ       same      -t test -s $FA/noname_last.fa -tab -gxp -p out
+noname_last_raw       same      -t test -s $FA/noname_last.fa -raw_binding -tab -gxp -p out
+noname_mid_occ        same      -t test -s $FA/noname_mid.fa -tab -gxp -p out
+noname_mid_raw        same      -t test -s $FA/noname_mid.fa -raw_binding -tab -gxp -p out
+tabname_occ           same      -t test -s $FA/tabname.fa -tab -gxp -p out
+tabname_raw           same      -t test -s $FA/tabname.fa -raw_binding -tab -gxp -p out
+tabname_long_occ      same      -t test -s $FA/tabname_long.fa -tab -gxp -p out
+tabname_long_raw      same      -t test -s $FA/tabname_long.fa -raw_binding -tab -gxp -p out
+tabseq_occ            same      -t test -s $FA/tabseq.fa -tab -gxp -p out
+tabseq_raw            same      -t test -s $FA/tabseq.fa -raw_binding -tab -gxp -p out
+
+# Random sequences: one of 30 kb and one of 5 kb in long.fa, and 20 of about 5 kb
+# in regions.fa. regions_occ_c10_t2 has many nucleosomes with P start of 0.2 or
+# more, which go in the coverage track of the gxp file.
+long_occ              same      -t test -s $FA/long.fa -tab -gxp -p out
+long_raw              same      -t test -s $FA/long.fa -raw_binding -tab -gxp -p out
+regions_occ           same      -t regions -s $FA/regions.fa -tab -gxp -p out
+regions_occ_c0.03     same      -t regions -s $FA/regions.fa -c 0.03 -tab -gxp -p out
+regions_occ_c10_t2    same      -t regions -s $FA/regions.fa -c 10 -temp 2 -tab -gxp -p out
+regions_raw           same      -t regions -s $FA/regions.fa -raw_binding -tab -gxp -p out
+
+# The raw binding order in the caller's locale
+names_raw_locale      locale    -t test -s $FA/names.fa -raw_binding -tab -p out
+dup_raw_locale        locale    -t test -s $FA/dup.fa -raw_binding -tab -p out
+long_raw_locale       locale    -t test -s $FA/long.fa -raw_binding -tab -p out
+
+# The original never finishes (it hangs or fills the disk), writes garbage, or
+# quietly writes nothing.
+c_zero                cpp_only  -t test -s $FA/input.fa -c 0 -tab -p out
+c_text                cpp_only  -t test -s $FA/input.fa -c abc -tab -p out
+c_underflow           cpp_only  -t test -s $FA/input.fa -c 1e-400 -tab -p out
+c_overflow            cpp_only  -t test -s $FA/input.fa -c 1e400 -tab -p out
+temp_text             cpp_only  -t test -s $FA/input.fa -temp abc -tab -p out
+emptyseq_occ          cpp_only  -t test -s $FA/emptyseq.fa -tab -p out
+emptyseq_raw          cpp_only  -t test -s $FA/emptyseq.fa -raw_binding -tab -p out
+emptyseq_late_occ     cpp_only  -t test -s $FA/emptyseq_late.fa -tab -gxp -p out
+emptyseq_late_raw     cpp_only  -t test -s $FA/emptyseq_late.fa -raw_binding -tab -gxp -p out
+unwritable            cpp_only  -t test -s $FA/input.fa -tab -p nodir/out

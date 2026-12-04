@@ -34,10 +34,27 @@ install:
 	chmod 644 models/* templates/* ; \
 
 
-# make standalone builds dist/nucleosome_prediction-<version>-<os>-<cpu> (see README.md)
+# make standalone builds dist/nucleosome_prediction-perl-<version>-<os>-<cpu>, the packaged Perl
+# version (see README.md). The C translation is built in C_translation/.
 LIBSTDCXX5 ?= lib/libstdc++.so.5
 
 standalone:
 	LIBSTDCXX5="$(LIBSTDCXX5)" bash standalone/build.sh
 
-.PHONY: standalone
+# These run the targets of C_translation/Makefile from here (see C_translation/README.md):
+#   make C           build the C translation,
+#                    C_translation/dist/nucleosome_prediction-c-<version>-<os>-<cpu>
+#   make C-check     test it against the saved checksums of the Perl version's output
+#   make C-compare   test it against the Perl version in this directory (about 6 minutes)
+#   make C-clean     remove what make C built
+#   make both        build both executables: make standalone and make C
+C:
+	$(MAKE) -C C_translation
+	@echo "C translation: $$($(MAKE) -s --no-print-directory -C C_translation print-program)"
+
+C-check C-compare C-clean:
+	$(MAKE) -C C_translation $(patsubst C-%,%,$@)
+
+both: standalone C
+
+.PHONY: standalone C C-check C-compare C-clean both

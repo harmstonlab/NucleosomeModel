@@ -1,0 +1,5 @@
+# Made by make
+/build/
+/dist/
+# Test runs, the copy of the original and the test FASTA files
+/tests/work/

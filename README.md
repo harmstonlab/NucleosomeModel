@@ -27,15 +27,33 @@ This is the linux 64 bit version.
  
 These are the temperature and concentration parameters used in the paper to match in-vitro reconstituted nucleosome organization (i.e. low concentration; depending on aim, a higher concentration value may be appropriate). This should create a file `out.tab` containing the output.
 
-__Standalone executable:__
+There is also a C translation, which is much faster and doesn't need `make install` (see "C translation" below).
 
-Running `make standalone` builds a single executable that has everything needed to run the predictions packed into it, including Perl (it's built with [PAR::Packer](https://metacpan.org/dist/PAR-Packer)). It doesn't need `make install` or anything else from this repository, so you can copy it to other machines. Its name gives the version number (from the `VERSION` file) and the system it was built for. For example, version 1.0.0 built on Rocky Linux 10 is `dist/nucleosome_prediction-1.0.0-el10-x86_64` (`el10` covers RHEL, Rocky and AlmaLinux 10). On other distributions the `el10` part is their name and version instead, e.g. `ubuntu24.04`. It takes the same options as `nucleosome_prediction.pl`:
+__Standalone executable (packaged Perl version):__
 
-`dist/nucleosome_prediction-1.0.0-el10-x86_64 -t title -s input.fa -c 0.03 -temp 1 -tab -p out`
+Running `make standalone` builds a single executable that has everything needed to run the predictions packed into it, including Perl (it's built with [PAR::Packer](https://metacpan.org/dist/PAR-Packer)). It doesn't need `make install` or anything else from this repository, so you can copy it to other machines. Its name says that it is the packaged Perl version, and gives the version number (from the `VERSION` file) and the system it was built for. For example, version 1.0.0 built on Rocky Linux 10 is `dist/nucleosome_prediction-perl-1.0.0-el10-x86_64` (`el10` covers RHEL, Rocky and AlmaLinux 10). On other distributions the `el10` part is their name and version instead, e.g. `ubuntu24.04`. It takes the same options as `nucleosome_prediction.pl`:
+
+`dist/nucleosome_prediction-perl-1.0.0-el10-x86_64 -t title -s input.fa -c 0.03 -temp 1 -tab -p out`
 
 1. The first build downloads PAR::Packer and installs it in `standalone/.perl5`, so it needs internet access. Each build is tested by running the new executable on `input.fa` and comparing the results with the example output files.
 2. The executable only runs on Linux systems similar to the one it was built on. For example, if you build it on Rocky Linux 10 it needs glibc 2.38 or newer and `libcrypt.so.2`, so it will run on RHEL/Rocky/AlmaLinux 10 and recent Fedora but not on Debian or Ubuntu.
 3. The first time it runs, it unpacks itself (about 26 MB) into `$TMPDIR/par-<user>/`. If `/tmp` is mounted `noexec`, set `PAR_GLOBAL_TMPDIR` to a directory where you can run programs.
+
+__C translation:__
+
+`C_translation/` has a translation of `nucleosome_prediction.pl` into C++. It takes the same options and gives the same output, byte for byte. It is much faster, and it doesn't need `map_learn_static`, the libraries in `lib/` or anything else from this repository to run.
+
+Why: everything the Perl version does goes through `bin/map_learn_static`. Only the compiled program is available, not its source code. It only runs on 64-bit x86 Linux, and it needs old libraries that current Linux systems no longer have (see "libstdc++.so.5" below). It is also slow on large inputs. The C translation has none of these problems.
+
+How it works: the calculations that `map_learn_static` does were worked out from the program itself and written again in C++. The C translation does the same floating point operations in the same order, so its numbers are the same to the last bit. It also does what the Perl scripts do with those numbers (cutting, sorting and formatting the columns, and making the gxp file), including their quirks. The two model files from `models/` are built into the program, so it is a single file that only needs the C library.
+
+Speed: on 15,529 sequences of 5,050 bp or more (conserved non-coding elements of at least 50 bp, each with 2,500 bp of flanking sequence on both sides), the Perl version took about 80 minutes and the C translation about 1 minute 45 seconds.
+
+To build it, run `make C` (or `make` in `C_translation/`). On Rocky Linux 10 this makes `C_translation/dist/nucleosome_prediction-c-1.0.0-el10-x86_64`. The name follows the same pattern as the packaged Perl version, with `c` for the C translation. `make both` builds both of them (`make standalone` and `make C`). The C translation takes the same options as `nucleosome_prediction.pl`:
+
+`C_translation/dist/nucleosome_prediction-c-1.0.0-el10-x86_64 -t title -s input.fa -c 0.03 -temp 1 -tab -p out`
+
+The tests in `C_translation/tests` run the Perl version and the C translation on 113 test cases and check that their output is the same. They only use `input.fa` and made-up sequences. `make C-compare` runs them against the Perl version in this directory (it takes about 6 minutes). `make C-check` checks the C translation against saved checksums of the Perl version's output, so it doesn't need the Perl version. `make C-clean` removes what `make C` built. `C_translation/README.md` explains what the tests check, and lists the few cases where the C translation behaves differently on purpose (for example, it stops with an error on input that makes the Perl version run forever).
 
 __libstdc++.so.5:__
 
